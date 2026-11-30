@@ -15,6 +15,7 @@ public sealed class InboxItem : AggregateRoot<InboxItemId>
     public const int MaxSourceLength = 32;
     public const int MaxExternalIdLength = 128;
     public const int MaxTextLength = 4096;
+    public const int MaxFailureReasonLength = 200;
 
     private InboxItem(InboxItemId id) : base(id) { }
 
@@ -44,6 +45,9 @@ public sealed class InboxItem : AggregateRoot<InboxItemId>
 
     /// <summary>The recorded expense, set on <see cref="LinkTo"/>. Opaque — Receipts owns no Expenses types.</summary>
     public Guid? LinkedExpenseId { get; private set; }
+
+    /// <summary>Why the last read failed (0027), in a few human words; null unless <see cref="InboxItemStatus.Failed"/>.</summary>
+    public string? FailureReason { get; private set; }
 
     public static InboxItem Receive(
         InboxItemId id,
@@ -105,6 +109,7 @@ public sealed class InboxItem : AggregateRoot<InboxItemId>
         }
 
         Draft = draft;
+        FailureReason = null;
         Status = InboxItemStatus.Parsed;
     }
 
@@ -117,12 +122,15 @@ public sealed class InboxItem : AggregateRoot<InboxItemId>
             throw new DomainException($"Cannot ignore an inbox item in status {Status}.");
         }
 
+        FailureReason = null;
         Status = InboxItemStatus.Ignored;
     }
 
-    public void MarkFailed()
+    public void MarkFailed(string reason)
     {
         RequireReadable("fail");
+        reason = string.IsNullOrWhiteSpace(reason) ? "Couldn't read this message." : reason.Trim();
+        FailureReason = reason.Length > MaxFailureReasonLength ? reason[..MaxFailureReasonLength] : reason;
         Status = InboxItemStatus.Failed;
     }
 

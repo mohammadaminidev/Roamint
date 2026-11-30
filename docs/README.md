@@ -41,6 +41,7 @@ Every feature, module, and architectural decision is captured here as a markdown
 | 0024 | [Telegram capture: household group → relay inbox → expense](features/0024-telegram-capture.md) |
 | 0025 | [Google Wallet capture: payment notification → relay → bot message → expense](features/0025-wallet-notification-capture.md) |
 | 0026 | [Telegram inbox page: durable review list, check now, dismiss](features/0026-telegram-inbox-page.md) |
+| 0027 | [Inbox failure reasons: why a message couldn't be read](features/0027-inbox-failure-reasons.md) |
 
 Status per feature lives in the root README's roadmap.
 

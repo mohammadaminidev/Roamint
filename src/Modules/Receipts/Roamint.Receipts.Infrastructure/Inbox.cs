@@ -1,7 +1,9 @@
+using System.ClientModel;
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
 using Roamint.Receipts.Application;
 using Roamint.Receipts.Domain;
 
@@ -12,7 +14,8 @@ namespace Roamint.Receipts.Infrastructure;
 /// Returns the model's best guess; validation is the handler's job. An unparseable reply means "couldn't read
 /// it" and throws, so the item fails (and is retried) instead of silently becoming chatter.
 /// </summary>
-internal sealed class ChatClientInboxExtractor(IChatClient chat) : IInboxExtractor
+internal sealed partial class ChatClientInboxExtractor(IChatClient chat, ILogger<ChatClientInboxExtractor> logger)
+    : IInboxExtractor
 {
     private const string Prompt =
         """
@@ -45,10 +48,33 @@ internal sealed class ChatClientInboxExtractor(IChatClient chat) : IInboxExtract
         var prompt = Prompt
             .Replace("SENT_ON", sentOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("MESSAGE", text, StringComparison.Ordinal);
-        var response = await chat.GetResponseAsync(
-            [new ChatMessage(ChatRole.User, prompt)], new ChatOptions { Temperature = 0f }, ct);
-        return Parse(response.Text);
+        try
+        {
+            var response = await chat.GetResponseAsync(
+                [new ChatMessage(ChatRole.User, prompt)], new ChatOptions { Temperature = 0f }, ct);
+            return Parse(response.Text);
+        }
+        catch (Exception ex) when (Classify(ex, ct) is { } reason)
+        {
+            LogExtractionFailed(logger, ex, reason);
+            throw new InboxExtractionException(reason, ex);
+        }
     }
+
+    // A short human reason for the inbox page (0027); null lets a real cancellation (or a bug) propagate as-is.
+    internal static string? Classify(Exception ex, CancellationToken ct) => ex switch
+    {
+        ClientResultException { Status: 429 } => "AI quota or rate limit reached — try again later.",
+        ClientResultException { Status: 401 or 403 } => "The AI key was rejected (check Ocr:ApiKey).",
+        ClientResultException { Status: > 0 } result => $"The AI service returned an error ({result.Status}).",
+        ClientResultException or HttpRequestException => "Couldn't reach the AI service.",
+        OperationCanceledException when !ct.IsCancellationRequested => "The AI service timed out.",
+        InvalidOperationException or JsonException => "The AI reply wasn't readable.",
+        _ => null,
+    };
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Inbox extraction failed: {Reason}")]
+    private static partial void LogExtractionFailed(ILogger logger, Exception exception, string reason);
 
     internal static InboxExtraction Parse(string? reply)
     {
@@ -79,7 +105,7 @@ internal sealed class ChatClientInboxExtractor(IChatClient chat) : IInboxExtract
 internal sealed class UnconfiguredInboxExtractor : IInboxExtractor
 {
     public Task<InboxExtraction> ExtractAsync(string text, DateOnly sentOn, CancellationToken ct) =>
-        throw new InvalidOperationException("No extractor configured (Ocr:ApiKey is not set).");
+        throw new InboxExtractionException("No AI key is configured (Ocr:ApiKey is not set).");
 }
 
 /// <summary>

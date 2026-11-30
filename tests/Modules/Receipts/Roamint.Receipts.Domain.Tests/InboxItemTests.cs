@@ -68,11 +68,25 @@ public class InboxItemTests
     public void A_failed_item_can_be_read_again()
     {
         var item = Received();
-        item.MarkFailed();
+        item.MarkFailed("AI quota or rate limit reached — try again later.");
+        item.FailureReason.ShouldBe("AI quota or rate limit reached — try again later.");
 
         item.Parse(OneLine());
 
         item.Status.ShouldBe(InboxItemStatus.Parsed);
+        item.FailureReason.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_failure_reason_is_trimmed_to_length_and_never_blank()
+    {
+        var long_ = Received();
+        long_.MarkFailed(new string('x', InboxItem.MaxFailureReasonLength + 50));
+        long_.FailureReason!.Length.ShouldBe(InboxItem.MaxFailureReasonLength);
+
+        var blank = Received();
+        blank.MarkFailed("  ");
+        blank.FailureReason.ShouldNotBeNullOrWhiteSpace();
     }
 
     [Fact]
@@ -84,7 +98,7 @@ public class InboxItemTests
 
         var parsed = Received();
         parsed.Parse(OneLine());
-        Should.Throw<DomainException>(() => parsed.MarkFailed());
+        Should.Throw<DomainException>(() => parsed.MarkFailed("x"));
     }
 
     [Fact]

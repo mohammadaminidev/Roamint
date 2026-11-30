@@ -23,6 +23,7 @@ internal sealed class ParseInboxItemHandler(
     IUnitOfWork unitOfWork) : ICommandHandler<ParseInboxItem, ParseInboxItemOutcome>
 {
     private const int MaxDescriptionLength = 200;
+    private const string UnknownFailure = "The AI reader failed unexpectedly.";
 
     // The household lives in Armenia (UTC+4, no DST); message days are Yerevan days.
     private static readonly TimeZoneInfo Yerevan = TimeZoneInfo.FindSystemTimeZoneById("Asia/Yerevan");
@@ -48,7 +49,7 @@ internal sealed class ParseInboxItemHandler(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            item.MarkFailed();
+            item.MarkFailed(ex is InboxExtractionException named ? named.Reason : UnknownFailure);
             await unitOfWork.SaveChangesAsync(ct);
             return new ParseInboxItemOutcome(InboxItemStatus.Failed, null);
         }

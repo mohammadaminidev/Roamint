@@ -36,4 +36,25 @@ public sealed class InboxExtractorParseTests
     [InlineData("Sorry, I can't help with that.")]
     public void A_reply_without_json_throws_so_the_item_fails_rather_than_being_dropped(string? reply) =>
         Should.Throw<InvalidOperationException>(() => ChatClientInboxExtractor.Parse(reply));
+
+    [Fact]
+    public void Failures_are_classified_into_short_reasons()
+    {
+        var ct = TestContext.Current.CancellationToken;
+
+        ChatClientInboxExtractor.Classify(new HttpRequestException("dns"), ct).ShouldBe("Couldn't reach the AI service.");
+        ChatClientInboxExtractor.Classify(new TaskCanceledException("HttpClient timeout"), ct)
+            .ShouldBe("The AI service timed out.");
+        ChatClientInboxExtractor.Classify(new System.Text.Json.JsonException(), ct).ShouldBe("The AI reply wasn't readable.");
+        ChatClientInboxExtractor.Classify(new InvalidOperationException("no json"), ct).ShouldBe("The AI reply wasn't readable.");
+    }
+
+    [Fact]
+    public void A_real_cancellation_is_not_classified_so_it_propagates()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        ChatClientInboxExtractor.Classify(new OperationCanceledException(cts.Token), cts.Token).ShouldBeNull();
+    }
 }

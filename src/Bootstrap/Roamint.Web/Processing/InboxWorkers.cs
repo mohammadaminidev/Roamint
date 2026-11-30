@@ -31,7 +31,13 @@ public sealed class InboxBoard
 {
     public event Action? Changed;
 
+    /// <summary>The worker finished one attempt at this item, whatever the outcome — a retry that fails again
+    /// leaves the item <c>Failed</c>, so status alone can't tell the page the attempt is over.</summary>
+    public event Action<Guid>? Processed;
+
     public void Raise() => Changed?.Invoke();
+
+    public void RaiseProcessed(Guid itemId) => Processed?.Invoke(itemId);
 }
 
 /// <summary>
@@ -159,6 +165,7 @@ internal sealed partial class InboxProcessingWorker(
         await foreach (var itemId in queue.DequeueAllAsync(stoppingToken))
         {
             await ProcessAsync(itemId, stoppingToken);
+            board.RaiseProcessed(itemId);
             board.Raise();
         }
     }

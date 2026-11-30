@@ -14,7 +14,8 @@ public sealed record InboxItemView(
     DateTimeOffset SentOnUtc,
     string Status,
     Guid? LinkedExpenseId,
-    DraftView? Draft);
+    DraftView? Draft,
+    string? FailureReason);
 
 /// <summary>Fetches an inbox item's current state; null if the id is unknown. Read model in Infrastructure.</summary>
 public sealed record GetInboxItem(InboxItemId ItemId) : IQuery<InboxItemView?>;

@@ -75,7 +75,7 @@ public sealed class InboxPersistenceTests(PostgresFixture fixture)
         var clock = new FakeTimeProvider(Now);
         var received = NewItem(clock, UniqueExternalId());
         var failed = NewItem(clock, UniqueExternalId());
-        failed.MarkFailed();
+        failed.MarkFailed("AI quota or rate limit reached — try again later.");
         var ignored = NewItem(clock, UniqueExternalId());
         ignored.Ignore();
 
@@ -98,6 +98,8 @@ public sealed class InboxPersistenceTests(PostgresFixture fixture)
             var ids = open.Select(item => item.ItemId).ToList();
             ids.ShouldContain(received.Id.Value);
             ids.ShouldContain(failed.Id.Value);
+            open.Single(item => item.ItemId == failed.Id.Value).FailureReason
+                .ShouldBe("AI quota or rate limit reached — try again later.");
             ids.ShouldNotContain(ignored.Id.Value);
             open.Single(item => item.ItemId == failed.Id.Value).Status.ShouldBe("Failed");
         }

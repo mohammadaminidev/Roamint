@@ -57,7 +57,8 @@ internal sealed class InboxApi(ICommandDispatcher commands, IQueryDispatcher que
         view.SentOnUtc,
         view.Status,
         view.LinkedExpenseId,
-        Mappings.ToDto(view.Draft));
+        Mappings.ToDto(view.Draft),
+        view.FailureReason);
 
     private static InboxReaction ToReaction(InboxReactionKind kind) => kind switch
     {

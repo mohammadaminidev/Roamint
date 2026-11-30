@@ -196,3 +196,12 @@ header {
     font-size: 0.86rem;
     font-weight: 600;
 }
+
+.reason {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+}

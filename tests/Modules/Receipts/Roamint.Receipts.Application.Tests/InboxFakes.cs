@@ -34,10 +34,10 @@ internal sealed class StubExtractor(InboxExtraction extraction) : IInboxExtracto
     }
 }
 
-internal sealed class ThrowingExtractor : IInboxExtractor
+internal sealed class ThrowingExtractor(Exception? exception = null) : IInboxExtractor
 {
     public Task<InboxExtraction> ExtractAsync(string text, DateOnly sentOn, CancellationToken ct) =>
-        throw new InvalidOperationException("LLM down");
+        throw exception ?? new InvalidOperationException("LLM down");
 }
 
 internal sealed class RecordingNotifier : IInboxNotifier

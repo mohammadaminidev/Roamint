@@ -64,4 +64,5 @@ public sealed record InboxItemDto(
     DateTimeOffset SentOnUtc,
     string Status,
     Guid? LinkedExpenseId,
-    ParsedDraftDto? Draft);
+    ParsedDraftDto? Draft,
+    string? FailureReason = null);

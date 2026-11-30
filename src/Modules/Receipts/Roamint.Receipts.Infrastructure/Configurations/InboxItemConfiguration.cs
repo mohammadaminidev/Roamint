@@ -39,6 +39,9 @@ internal sealed class InboxItemConfiguration : IEntityTypeConfiguration<InboxIte
 
         builder.Property(item => item.LinkedExpenseId).HasColumnName("linked_expense_id");
 
+        builder.Property(item => item.FailureReason)
+            .HasColumnName("failure_reason").HasMaxLength(InboxItem.MaxFailureReasonLength);
+
         // Dedup backstop behind the accept handler's pre-check: a re-drained message can't become a second item.
         builder.HasIndex(item => new { item.Source, item.ExternalId })
             .HasDatabaseName("ux_inbox_items_source_external_id")

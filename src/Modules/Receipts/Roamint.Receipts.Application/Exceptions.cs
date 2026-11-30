@@ -29,3 +29,11 @@ public sealed class InboxItemNotFoundException(InboxItemId id)
 {
     public InboxItemId InboxItemId { get; } = id;
 }
+
+/// <summary>Thrown by an <see cref="IInboxExtractor"/> that can name why it couldn't read a message (0027):
+/// <see cref="Reason"/> is a few human words stored on the failed item, never the provider's raw error.</summary>
+public sealed class InboxExtractionException(string reason, Exception? innerException = null)
+    : Exception(reason, innerException)
+{
+    public string Reason { get; } = reason;
+}

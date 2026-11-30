@@ -137,7 +137,19 @@ public sealed class InboxTests
 
         outcome.Status.ShouldBe(InboxItemStatus.Failed);
         repo.All.Single().Status.ShouldBe(InboxItemStatus.Failed);
+        repo.All.Single().FailureReason.ShouldBe("The AI reader failed unexpectedly.");
         uow.SaveCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Parse_stores_the_reason_a_named_extraction_failure_carries()
+    {
+        var (repo, id) = await AcceptedAsync();
+
+        await new ParseInboxItemHandler(repo, new ThrowingExtractor(new InboxExtractionException("Quota.")), new FakeUnitOfWork())
+            .HandleAsync(new ParseInboxItem(id), TestContext.Current.CancellationToken);
+
+        repo.All.Single().FailureReason.ShouldBe("Quota.");
     }
 
     [Fact]

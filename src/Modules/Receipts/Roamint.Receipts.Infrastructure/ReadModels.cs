@@ -110,6 +110,7 @@ internal static class InboxItemViews
             item.SentOnUtc,
             item.Status.ToString(),
             item.LinkedExpenseId,
-            draft);
+            draft,
+            item.FailureReason);
     }
 }
