@@ -51,9 +51,9 @@ Per-slice status lives in the README V1 checklist and `docs/features/` — trust
 ## Tech stack pins
 
 - **.NET 10** (SDK band pinned via `global.json`, currently 10.0.200 + `latestFeature` roll-forward).
-- **Aspire 13.3.2** (the public version train — do *not* assume Aspire 9.x; versioning realigned to track .NET releases).
-- Microsoft.Extensions.* at **10.6.x**.
-- OpenTelemetry at **1.15.x**.
+- **Aspire 13.6.5** (the public version train — do *not* assume Aspire 9.x; versioning realigned to track .NET releases).
+- Microsoft.Extensions.* at **10.11.x** (runtime-band packages like EF Core / DI at **10.0.15**).
+- OpenTelemetry at **1.21.x**.
 - EF Core 10 + Npgsql + Pgvector when modules need persistence.
 - **Hand-rolled in-process command/query/event dispatcher. No MediatR** (licensing).
 - Microsoft.Extensions.AI as the LLM abstraction (OpenAI + Anthropic providers).
